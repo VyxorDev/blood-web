@@ -419,9 +419,22 @@ export function mountIsland(root, runtime, islandId, partName, propBytes = EMPTY
     return EMPTY;
   }
 
+  let activeEv = null, activeStopped = false;
+
   function dispatchDom(evCode, name, e, el, id) {
     const pl = encodeDomPayload(evCode, e, el);
     const msg = new Writer(32 + pl.byteLength).u8(1).u32(epoch).u8(evCode).u64(id).bytes(pl).done();
+    if (BW_EXT) {
+      const prevEv = activeEv, prevStop = activeStopped;
+      activeEv = e; activeStopped = false;
+      try {
+        const patch = rt.call(ABI.EVENT, islandId, msg, `EVENT:${name}`);
+        if (patch.byteLength) applyPatch(patch, `event:${name}`);
+        return activeStopped;
+      } finally {
+        activeEv = prevEv; activeStopped = prevStop;
+      }
+    }
     const patch = rt.call(ABI.EVENT, islandId, msg, `EVENT:${name}`);
     if (patch.byteLength) applyPatch(patch, `event:${name}`);
   }
@@ -436,7 +449,11 @@ export function mountIsland(root, runtime, islandId, partName, propBytes = EMPTY
       const flags = cur.__bf;
       if (flags & 1) e.preventDefault?.();
       if (flags & 2) { e.stopPropagation?.(); stopped = true; }
-      dispatchDom(evCode, name, e, cur, cur.__bs);
+      if (BW_EXT) {
+        if (dispatchDom(evCode, name, e, cur, cur.__bs)) stopped = true;
+      } else {
+        dispatchDom(evCode, name, e, cur, cur.__bs);
+      }
     } else {
       const bl = cur.__bl;
       if (bl) {
@@ -445,7 +462,11 @@ export function mountIsland(root, runtime, islandId, partName, propBytes = EMPTY
             const flags = bl[i + 1];
             if (flags & 1) e.preventDefault?.();
             if (flags & 2) { e.stopPropagation?.(); stopped = true; }
-            dispatchDom(evCode, name, e, cur, bl[i + 2]);
+            if (BW_EXT) {
+              if (dispatchDom(evCode, name, e, cur, bl[i + 2])) stopped = true;
+            } else {
+              dispatchDom(evCode, name, e, cur, bl[i + 2]);
+            }
           }
         }
       }
@@ -603,8 +624,19 @@ export function mountIsland(root, runtime, islandId, partName, propBytes = EMPTY
       const patch = rt.call(ABI.EVENT, islandId, new Uint8Array([10, on ? 1 : 0]), "ONLINE");
       if (patch.byteLength) applyPatch(patch, "online");
     },
-    sendHost(kind, key, payload = EMPTY) {
+    sendHost(kind, key, payload = EMPTY, ev = null) {
       const msg = new Writer(16 + key.length * 3 + payload.byteLength).u8(11).u8(kind).str(key).bytes(payload).done();
+      if (ev) {
+        const prevEv = activeEv, prevStop = activeStopped;
+        activeEv = ev; activeStopped = false;
+        try {
+          const patch = rt.call(ABI.EVENT, islandId, msg, `HOST:${kind}`);
+          if (patch.byteLength) applyPatch(patch, `host:${kind}`);
+        } finally {
+          activeEv = prevEv; activeStopped = prevStop;
+        }
+        return;
+      }
       const patch = rt.call(ABI.EVENT, islandId, msg, `HOST:${kind}`);
       if (patch.byteLength) applyPatch(patch, `host:${kind}`);
     },
@@ -915,6 +947,13 @@ export function mountIsland(root, runtime, islandId, partName, propBytes = EMPTY
           const sub = r.u8(), data = r.bytes().slice();
           if (sub !== 2 || hostExt || hostLoading) pushCmd(() => withHost(curGen, (hx) => hx.exec(sub, data, curGen)));
         } break;
+        case 48: if (BW_EXT) { // CMD_EVENT_CTRL (synchronous during active event dispatch)
+          const fl = r.u8();
+          if (activeEv) {
+            if (fl & 1) activeEv.preventDefault?.();
+            if (fl & 2) { activeEv.stopPropagation?.(); activeStopped = true; }
+          }
+        } break;
         case 27: { // CLEAR_ROOT
           nodes = [root];
           root.__bh = 0;
@@ -1098,10 +1137,13 @@ export function mountIsland(root, runtime, islandId, partName, propBytes = EMPTY
             const name = CAP_NAMES[kind];
             const fn = typeof window !== "undefined" && window.__bw_caps?.[name];
             if (!fn) return;
-            if (kind === 3) fn(data);
-            else {
+            if (kind === 3) {
+              fn(data, (msg) => { if (mounted) host.sendHost(38, "", te.encode(String(msg ?? ""))); });
+            } else {
               const el = sel ? (root.querySelector?.(sel) || document.querySelector?.(sel)) : null;
-              if (el) fn(el, data);
+              if (!el) return;
+              if (kind === 2) fn(el, data, (lost) => { if (mounted) host.sendHost(39, sel, new Uint8Array([lost ? 1 : 0])); });
+              else fn(el, data);
             }
           });
         } break;
@@ -1265,7 +1307,12 @@ export function mountIsland(root, runtime, islandId, partName, propBytes = EMPTY
       else if (motion && !quiet && reason !== "layout" && reason !== "frame") motion.clearAims();
       if (needFrame === true) withMotion(curGen, (m) => m.setNeedFrame(true));
       else if (needFrame === false && (motion || motionLoading)) withMotion(curGen, (m) => m.setNeedFrame(false));
-      if (postCmds) for (const fn of postCmds) fn();
+      if (postCmds) {
+        const prevEv = activeEv, prevStop = activeStopped;
+        activeEv = null; activeStopped = false;
+        try { for (const fn of postCmds) fn(); }
+        finally { activeEv = prevEv; activeStopped = prevStop; }
+      }
       if (needCommit && curGen === gen) {
         const cp = rt.call(ABI.COMMIT, islandId, EMPTY, "COMMIT:exit");
         if (cp.byteLength) applyPatch(cp, "exit-unmount", true);
