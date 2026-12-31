@@ -586,3 +586,24 @@ test "sitemap honors explicit same-origin Head.canonical, escapes, deduplicates,
         assert !sm.contains("javascript:")
     }
 }
+
+test "render_robots sanitizes CR and LF from origin and base_path" {
+    let s1 = Site.new("out")
+    s1.origin = "https://example.com\r\nDisallow: /"
+    s1.emit_sitemap = true
+    assert !render_robots(s1).contains("Disallow: /")
+    assert render_robots(s1) == "User-agent: *\nAllow: /\n"
+
+    let s2 = Site.new("out")
+    s2.origin = "https://example.com"
+    s2.base_path = "/docs\nDisallow: /admin"
+    s2.emit_sitemap = true
+    assert !render_robots(s2).contains("Disallow: /admin")
+    assert render_robots(s2) == "User-agent: *\nAllow: /\n"
+
+    let s3 = Site.new("out")
+    s3.origin = "https://example.com"
+    s3.base_path = "/docs"
+    s3.emit_sitemap = true
+    assert render_robots(s3) == "User-agent: *\nAllow: /\nSitemap: https://example.com/docs/sitemap.xml\n"
+}

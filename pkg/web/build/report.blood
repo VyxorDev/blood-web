@@ -370,10 +370,11 @@ priv fn render_sitemap(s: Site) -> str {
 priv fn render_robots(s: Site) -> str {
     if s.emit_sitemap && !s.origin.is_empty() {
         let sm = s.canonical("/sitemap.xml")
-        "User-agent: *\nAllow: /\nSitemap: ${sm}\n"
-    } else {
-        "User-agent: *\nAllow: /\n"
+        if !sm.contains("\r") && !sm.contains("\n") {
+            return "User-agent: *\nAllow: /\nSitemap: ${sm}\n"
+        }
     }
+    "User-agent: *\nAllow: /\n"
 }
 
 priv fn render_manifest(
