@@ -586,3 +586,18 @@ test "sitemap honors explicit same-origin Head.canonical, escapes, deduplicates,
         assert !sm.contains("javascript:")
     }
 }
+
+test "render_manifest deduplicates duplicate asset keys" {
+    let s = Site.new("out")
+    let _ = s.add_asset_bytes("css/app.css", std.bytes.of_str("a{}"))
+    let _ = s.add_asset_bytes("css/app.css", std.bytes.of_str("b{}"))
+    let _ = s.add_asset_bytes("blood-boot-prod.js", std.bytes.of_str("v1"))
+    let _ = s.add_asset_bytes("blood-boot-prod.js", std.bytes.of_str("v2"))
+    let man = render_manifest(s, [], "", "", "", ByteSize {}, ByteSize {}, ByteSize {}, ByteSize {})
+    let k1 = man.find("\"css/app.css\"") ?? man.len()
+    assert k1 < man.len()
+    assert (man.find_from("\"css/app.css\"", k1 + 1u64) ?? man.len()) == man.len()
+    let b1 = man.find("\"blood-boot-prod.js\"") ?? man.len()
+    assert b1 < man.len()
+    assert (man.find_from("\"blood-boot-prod.js\"", b1 + 1u64) ?? man.len()) == man.len()
+}

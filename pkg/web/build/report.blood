@@ -405,13 +405,28 @@ priv fn render_manifest(
     out.push_str(",\"wasm\":")
     push_size_json(mut out, wasm)
     out.push_str("},\n  \"assets\": {\n")
+    let asset_keys: Vec<str> = []
+    let asset_urls: Vec<str> = []
     for i in 0..s.assets.len() {
         let a = s.assets[i]
+        let key = a.logical.clone()
+        let found = for j in 0..asset_keys.len() {
+            if asset_keys[j] == key {
+                asset_urls[j] = a.url.clone()
+                break true
+            }
+        } else { false }
+        if !found {
+            asset_keys.push(key)
+            asset_urls.push(a.url.clone())
+        }
+    }
+    for i in 0..asset_keys.len() {
         out.push_str("    ")
-        std.json.push_str(mut out, a.logical)
+        std.json.push_str(mut out, asset_keys[i])
         out.push_str(": ")
-        std.json.push_str(mut out, a.url)
-        if i + 1u64 < s.assets.len() { out.push_byte(',') }
+        std.json.push_str(mut out, asset_urls[i])
+        if i + 1u64 < asset_keys.len() { out.push_byte(',') }
         out.push_byte('\n')
     }
     out.push_str("  },\n  \"pages\": [\n")
