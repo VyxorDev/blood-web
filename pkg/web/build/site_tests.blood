@@ -3,7 +3,7 @@
 namespace web.build
 
 test "is_safe_clean_dir_in refuses empty, roots, dot, and parent traversal" {
-    let bad_posix: [str; 12] = [
+    let bad_posix: [str; 14] = [
         "",
         "   ",
         "/",
@@ -16,6 +16,8 @@ test "is_safe_clean_dir_in refuses empty, roots, dot, and parent traversal" {
         "../",
         "../dist",
         "a/../../dist",
+        "dist/.",
+        "a/b/..",
     ]
     for i in 0..bad_posix.len() {
         assert !is_safe_clean_dir_in(.Posix, bad_posix[i])
@@ -25,7 +27,7 @@ test "is_safe_clean_dir_in refuses empty, roots, dot, and parent traversal" {
     assert is_safe_clean_dir_in(.Posix, "/tmp/my-site/dist/")
     assert is_safe_clean_dir_in(.Posix, "a/b/../dist")
 
-    let bad_win: [str; 10] = [
+    let bad_win: [str; 12] = [
         "",
         " ",
         ".",
@@ -36,6 +38,8 @@ test "is_safe_clean_dir_in refuses empty, roots, dot, and parent traversal" {
         "C:/",
         "C:\\foo\\..",
         "\\\\server\\share\\dist",
+        "dist\\.",
+        "a\\b\\..",
     ]
     for i in 0..bad_win.len() {
         assert !is_safe_clean_dir_in(.Windows, bad_win[i])

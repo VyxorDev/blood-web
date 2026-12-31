@@ -276,6 +276,10 @@ pub fn is_safe_clean_dir_in(flavor: std.path.PathFlavor, dir: str) -> bool {
     if dir.trim().is_empty() { return false }
     if !is_safe_out_dir_in(flavor, dir) { return false }
     let trimmed = std.path.trim_dir_in(flavor, dir)
+    let raw_start: u64 = trimmed.len()
+    while raw_start > 0u64 && !is_any_sep(trimmed.byte(raw_start - 1u64)) { raw_start -= 1u64 }
+    let raw_leaf = trimmed[raw_start..trimmed.len()]
+    if raw_leaf == "." || raw_leaf == ".." { return false }
     let norm = std.path.normalize_in(flavor, trimmed)
     if norm.is_empty() || norm == "." || norm == ".." { return false }
     if std.path.is_root_in(flavor, norm) { return false }
