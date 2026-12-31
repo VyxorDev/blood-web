@@ -212,6 +212,26 @@ test "is_safe_rel_path and is_dos_device_name enforce cross-platform SSG safety"
     assert !is_safe_rel_path("a\u{0000}b")
 }
 
+test "is_safe_page_route rejects encoded traversal, slash, and NUL" {
+    let bad: [str; 9] = [
+        "/%2e%2e/secret",
+        "/%2E%2E/secret",
+        "/a/%2e%2e/b",
+        "/a/.%2e/b",
+        "/a/%2E./b",
+        "/a%2fb",
+        "/a%2Fb",
+        "/a%00b",
+        "/%00",
+    ]
+    for i in 0..bad.len() {
+        assert !is_safe_page_route(bad[i])
+    }
+    assert is_safe_page_route("/")
+    assert is_safe_page_route("/docs/getting-started")
+    assert is_safe_page_route("/search?q=a%20b")
+}
+
 test "is_safe_out_dir_in guards Windows and POSIX output directories" {
     let win_ok: [str; 9] = [
         "dist",

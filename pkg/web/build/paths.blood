@@ -192,9 +192,42 @@ pub fn is_safe_rel_path(rel: str) -> bool {
     true
 }
 
+priv fn is_pct_2e(s: str, i: u64) -> bool {
+    i + 2u64 < s.len() && s.byte(i) == '%' && s.byte(i + 1u64) == '2'
+        && web.to_lower_ascii(s.byte(i + 2u64)) == 'e'
+}
+
+priv fn has_encoded_unsafe_route_seq(s: str) -> bool {
+    let n = s.len()
+    let i: u64 = 0u64
+    while i < n {
+        if s.byte(i) == '%' && i + 2u64 < n {
+            let h1 = s.byte(i + 1u64)
+            let h2 = web.to_lower_ascii(s.byte(i + 2u64))
+            // Reject %00 (NUL) and %2f / %2F (encoded slash).
+            if (h1 == '0' && h2 == '0') || (h1 == '2' && h2 == 'f') {
+                return true
+            }
+            // Reject %2e%2e and %2e. (case-insensitive).
+            if h1 == '2' && h2 == 'e' {
+                if is_pct_2e(s, i + 3u64) || (i + 3u64 < n && s.byte(i + 3u64) == '.') {
+                    return true
+                }
+            }
+        } else if s.byte(i) == '.' && is_pct_2e(s, i + 1u64) {
+            // Reject .%2e (case-insensitive).
+            return true
+        }
+        i += 1u64
+    }
+    false
+}
+
 priv fn is_safe_page_route(route: str) -> bool {
     let r = route.trim()
-    if has_unc_or_nt_prefix(r) || has_encoded_backslash(r) { return false }
+    if has_unc_or_nt_prefix(r) || has_encoded_backslash(r) || has_encoded_unsafe_route_seq(r) {
+        return false
+    }
     for i in 0..r.len() {
         if r.byte(i) == '\\' || r.byte(i) == 0u8 { return false }
     }
