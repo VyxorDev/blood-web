@@ -41,7 +41,8 @@ pub struct Request {
 priv fn wrk_take_line(s: str, start: u64) -> (str, u64) {
     let i: u64 = start
     while i < s.len() && s.byte(i) != '\n' { i += 1u64 }
-    let line = s[start..i].clone()
+    let end = if i > start && s.byte(i - 1u64) == '\r' { i - 1u64 } else { i }
+    let line = s[start..end].clone()
     let next = if i < s.len() { i + 1u64 } else { i }
     (line, next)
 }

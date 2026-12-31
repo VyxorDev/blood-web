@@ -85,6 +85,20 @@ test "web.worker.Request.parse and web.worker.Response.encode round-trip" {
     assert js.contains("{\"ok\":true}")
 }
 
+test "web.worker.Request.parse strips trailing CR on CRLF lines" {
+    let raw = "POST\r\nhttps://example.com/hook\r\nexample.com\r\n/hook\r\na=1\r\nexample.com\r\n1\r\nContent-Type: text/plain\r\n\r\nhello\r\nworld"
+    let req = web.worker.Request.parse(raw)
+    assert req.method == "POST"
+    assert req.url == "https://example.com/hook"
+    assert req.host == "example.com"
+    assert req.path == "/hook"
+    assert req.query == "a=1"
+    assert req.canonical_host == "example.com"
+    assert req.any_host
+    assert (req.header("content-type") ?? "") == "text/plain"
+    assert req.body == "hello\r\nworld"
+}
+
 test "web.worker.Response.ReplyBytes and Stream encoding" {
     let png = web.worker.Response.bytes(200u16, "image/png", [0u8, 255u8, 10u8, 128u8]).encode()
     assert png == "REPLY_B64 200\nH:content-type:image/png\n\nAP8KgA=="
