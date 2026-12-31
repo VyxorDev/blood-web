@@ -24,14 +24,19 @@ pub fn rewrite_css_urls(css: str, from_prefix: str, to_prefix: str) -> str {
             let start = i + 4u64
             while start < n && is_css_space(css.byte(start)) { start += 1u64 }
             let end = start
+            let inner_end = start
             if start < n && (css.byte(start) == '"' || css.byte(start) == '\'') {
+                let quote = css.byte(start)
                 end = css_string_end(css, start)
                 start += 1u64
+                inner_end = if end > start && css.byte(end - 1u64) == quote { end - 1u64 } else { end }
+                while start < inner_end && is_css_space(css.byte(start)) { start += 1u64 }
             } else {
                 while end < n && css.byte(end) != ')' { end += 1u64 }
+                inner_end = end
             }
             out.push_str(css[i..start])
-            if css_at(css, start, from_prefix) && !is_external_css_url(css, start) {
+            if start + from_prefix.len() <= inner_end && css_at(css, start, from_prefix) && !is_external_css_url(css, start) {
                 out.push_str(to_prefix)
                 start += from_prefix.len()
             }

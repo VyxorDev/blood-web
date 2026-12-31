@@ -492,6 +492,10 @@ test "rewrite_css_urls rebases matching url() targets only" {
     assert rewrite_css_urls("a{src:url('./fonts/a", from, to) == "a{src:url('../fonts/a"
     assert rewrite_css_urls("a{src:url(", from, to) == "a{src:url("
     assert rewrite_css_urls("a{src:url(\"", from, to) == "a{src:url(\""
+    // Must not match or drop the closing quote when from_prefix ends with a quote.
+    assert rewrite_css_urls("url(\"./a.woff2\")", "./a.woff2\"", "../b.woff2") == "url(\"./a.woff2\")"
+    // Preserves whitespace inside quotes and rewrites prefix inside the quoted target.
+    assert rewrite_css_urls("url(\"  ./fonts/a.woff2\")", "./fonts/", "../fonts/") == "url(\"  ../fonts/a.woff2\")"
 }
 
 test "render_entry and write_entry generate bw_call entries for all modes" {
