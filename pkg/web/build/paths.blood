@@ -166,6 +166,20 @@ pub fn is_dos_device_name(seg: str) -> bool {
                 || matches_ascii3_ci(seg, 'l', 'p', 't')
         }
     }
+    if end == 6u64 && seg.byte(5u64) == '$' {
+        return (matches_ascii3_ci(seg, 'c', 'o', 'n')
+            && web.to_lower_ascii(seg.byte(3u64)) == 'i'
+            && web.to_lower_ascii(seg.byte(4u64)) == 'n')
+            || (matches_ascii3_ci(seg, 'c', 'l', 'o')
+                && web.to_lower_ascii(seg.byte(3u64)) == 'c'
+                && web.to_lower_ascii(seg.byte(4u64)) == 'k')
+    }
+    if end == 7u64 && seg.byte(6u64) == '$' {
+        return matches_ascii3_ci(seg, 'c', 'o', 'n')
+            && web.to_lower_ascii(seg.byte(3u64)) == 'o'
+            && web.to_lower_ascii(seg.byte(4u64)) == 'u'
+            && web.to_lower_ascii(seg.byte(5u64)) == 't'
+    }
     false
 }
 
