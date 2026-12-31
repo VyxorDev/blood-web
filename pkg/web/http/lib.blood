@@ -36,6 +36,7 @@ pub fn csp_for(tier: Tier) -> str {
 pub fn accepts_encoding(accept_encoding: str, enc: str) -> bool {
     if accept_encoding.is_empty() { return false }
     let parts = accept_encoding.split(",")
+    let allowed = false
     for i in 0..parts.len() {
         let item = parts[i].trim()
         if item.is_empty() { continue }
@@ -62,9 +63,9 @@ pub fn accepts_encoding(accept_encoding: str, enc: str) -> bool {
             }
             if zero { return false }
         }
-        return true
+        allowed = true
     }
-    false
+    allowed
 }
 
 /// Returns true if the request's `Accept-Encoding` header advertises `br`.
@@ -177,15 +178,16 @@ pub fn check_csrf(req: http.Request, allowed_origin: str = "", trust_forwarded_h
 
 /// Maps a file path or extension to its HTTP `Content-Type`.
 pub fn mime_for(path: str) -> str {
-    if path.ends_with(".wasm") { return "application/wasm" }
-    if path.ends_with(".js") || path.ends_with(".mjs") { return "text/javascript; charset=utf-8" }
-    if path.ends_with(".css") { return "text/css; charset=utf-8" }
-    if path.ends_with(".html") { return "text/html; charset=utf-8" }
-    if path.ends_with(".json") { return "application/json; charset=utf-8" }
-    if path.ends_with(".svg") { return "image/svg+xml" }
-    if path.ends_with(".png") { return "image/png" }
-    if path.ends_with(".ico") { return "image/x-icon" }
-    if path.ends_with(".woff2") { return "font/woff2" }
+    let p = std.text.ascii_lower_str(path)
+    if p.ends_with(".wasm") { return "application/wasm" }
+    if p.ends_with(".js") || p.ends_with(".mjs") { return "text/javascript; charset=utf-8" }
+    if p.ends_with(".css") { return "text/css; charset=utf-8" }
+    if p.ends_with(".html") { return "text/html; charset=utf-8" }
+    if p.ends_with(".json") { return "application/json; charset=utf-8" }
+    if p.ends_with(".svg") { return "image/svg+xml" }
+    if p.ends_with(".png") { return "image/png" }
+    if p.ends_with(".ico") { return "image/x-icon" }
+    if p.ends_with(".woff2") { return "font/woff2" }
     "application/octet-stream"
 }
 

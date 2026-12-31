@@ -28,6 +28,22 @@ test "accepts_encoding respects tokens and q=0" {
     assert accepts_encoding("br;q=0.8, gzip;q=1.0", "br")
     assert !accepts_encoding("x-gzip", "gzip")
     assert !accepts_encoding("", "br")
+    assert !accepts_encoding("gzip, gzip;q=0", "gzip")
+    assert !accepts_encoding("br;q=0.9, BR;q=0.0", "br")
+}
+
+test "mime_for matches extensions case-insensitively" {
+    assert mime_for("app.WASM") == "application/wasm"
+    assert mime_for("main.JS") == "text/javascript; charset=utf-8"
+    assert mime_for("mod.Mjs") == "text/javascript; charset=utf-8"
+    assert mime_for("site.CSS") == "text/css; charset=utf-8"
+    assert mime_for("INDEX.HTML") == "text/html; charset=utf-8"
+    assert mime_for("data.JSON") == "application/json; charset=utf-8"
+    assert mime_for("logo.SVG") == "image/svg+xml"
+    assert mime_for("pic.PNG") == "image/png"
+    assert mime_for("fav.ICO") == "image/x-icon"
+    assert mime_for("font.WOFF2") == "font/woff2"
+    assert mime_for("file.BIN") == "application/octet-stream"
 }
 
 test "csp_for allows self-hosted fonts across all tiers" {
