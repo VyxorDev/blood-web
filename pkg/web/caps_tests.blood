@@ -117,3 +117,15 @@ test "web.worker.Response.encode keeps head and header fields on single lines" {
     }.encode()
     assert f == "FETCH 1 10 GET/x https://example.test/pH:x:1\n\n"
 }
+
+test "web.is_void_tag matches ASCII case-insensitively" {
+    assert is_void_tag("br")
+    assert is_void_tag("BR")
+    assert is_void_tag("Img")
+    assert is_void_tag("INPUT")
+    assert is_void_tag("Meta")
+    assert is_void_tag("SOURCE")
+    assert is_void_tag("HR")
+    assert !is_void_tag("DIV")
+    assert !is_void_tag("SPAN")
+}

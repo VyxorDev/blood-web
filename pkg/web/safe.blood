@@ -194,18 +194,18 @@ pub fn is_url_attr(name: str) -> bool {
 pub fn is_void_tag(tag: str) -> bool {
     let n = tag.len()
     if n < 2u64 || n > 6u64 { return false }
-    match tag.byte(0u64) {
-        'a' => n == 4u64 && tag == "area",
-        'b' => (n == 2u64 && tag == "br") || (n == 4u64 && tag == "base"),
-        'c' => n == 3u64 && tag == "col",
-        'e' => n == 5u64 && tag == "embed",
-        'h' => n == 2u64 && tag == "hr",
-        'i' => (n == 3u64 && tag == "img") || (n == 5u64 && tag == "input"),
-        'l' => n == 4u64 && tag == "link",
-        'm' => n == 4u64 && tag == "meta",
-        's' => n == 6u64 && tag == "source",
-        't' => n == 5u64 && tag == "track",
-        'w' => n == 3u64 && tag == "wbr",
+    match to_lower_ascii(tag.byte(0u64)) {
+        'a' => n == 4u64 && eq_ci(tag, "area"),
+        'b' => (n == 2u64 && eq_ci(tag, "br")) || (n == 4u64 && eq_ci(tag, "base")),
+        'c' => n == 3u64 && eq_ci(tag, "col"),
+        'e' => n == 5u64 && eq_ci(tag, "embed"),
+        'h' => n == 2u64 && eq_ci(tag, "hr"),
+        'i' => (n == 3u64 && eq_ci(tag, "img")) || (n == 5u64 && eq_ci(tag, "input")),
+        'l' => n == 4u64 && eq_ci(tag, "link"),
+        'm' => n == 4u64 && eq_ci(tag, "meta"),
+        's' => n == 6u64 && eq_ci(tag, "source"),
+        't' => n == 5u64 && eq_ci(tag, "track"),
+        'w' => n == 3u64 && eq_ci(tag, "wbr"),
         _ => false,
     }
 }
