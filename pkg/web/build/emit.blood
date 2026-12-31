@@ -71,11 +71,17 @@ priv fn validate_site(s: Site, flavor: std.path.PathFlavor) -> str fails { std.s
             fail std.sys.io(.Invalid, a.out_rel)
         }
     }
+    let seen_page_out: Vec<str> = []
     for i in 0..s.pages.len() {
         let p = s.pages[i]
         if !is_safe_page_route(p.route) || !is_safe_rel_path(p.out_rel) {
             fail std.sys.io(.Invalid, p.route)
         }
+        let fold = std.text.ascii_lower_str(p.out_rel)
+        if seen_page_out.contains(fold) {
+            fail std.sys.io(.Exists, p.out_rel)
+        }
+        seen_page_out.push(fold)
     }
     for i in 0..s.raws.len() {
         let r = s.raws[i]

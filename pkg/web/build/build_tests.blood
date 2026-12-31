@@ -586,3 +586,29 @@ test "sitemap honors explicit same-origin Head.canonical, escapes, deduplicates,
         assert !sm.contains("javascript:")
     }
 }
+
+test "Site.build rejects duplicate and case-colliding page routes" {
+    provide { std.sys.MemFs } {
+        let s1 = Site.new("dup-out")
+        s1.add_page("/docs", web.Head { title: "A" }) { _v => () }
+        s1.add_page("/docs/", web.Head { title: "B" }) { _v => () }
+        let dup_err = try {
+            let _ = s1.build()?
+            false
+        } catch {
+            std.sys.IoError { kind, .. } => kind is .Exists
+        }
+        assert dup_err
+
+        let s2 = Site.new("case-out")
+        s2.add_page("/About", web.Head { title: "A" }) { _v => () }
+        s2.add_page("/about", web.Head { title: "B" }) { _v => () }
+        let case_err = try {
+            let _ = s2.build()?
+            false
+        } catch {
+            std.sys.IoError { kind, .. } => kind is .Exists
+        }
+        assert case_err
+    }
+}
